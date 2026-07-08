@@ -1,0 +1,1464 @@
+const STORAGE_KEY = "tijdmanager.state.v1";
+const MS_DAY = 86400000;
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+const todayKey = () => formatDate(new Date());
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const translations = {
+  "en-GB": {
+    tagline: "Gentle focus, real progress",
+    navDashboard: "Today",
+    navPlanner: "Planner",
+    navAnalytics: "Analytics",
+    navAssistant: "Assistant",
+    navRoutines: "Routines",
+    navReports: "Reports",
+    focusLabel: "Focus Session Timer",
+    focusTitle: "Ready when you are",
+    continueSession: "Continue session",
+    currentTask: "Current task",
+    customMode: "Custom",
+    focusMin: "Focus",
+    breakMin: "Break",
+    start: "Start",
+    pause: "Pause",
+    reset: "Reset",
+    dailyPlanLabel: "Daily plan",
+    todayTitle: "Today",
+    studyTime: "Daily studying time",
+    record: "Record",
+    wellbeingLabel: "Mood & energy",
+    checkinTitle: "Check-in",
+    energy: "Energy",
+    stress: "Stress",
+    saveCheckin: "Save check-in",
+    aiAnalysisLabel: "AI analysis",
+    weakPoint: "Weak point & next step",
+    weeklyHours: "Weekly hours",
+    completionRate: "Completion",
+    focusScore: "Focus score",
+    smartReminderLabel: "Smart reminders",
+    reminders: "Gentle prompts",
+    timeBlockingLabel: "Time Blocking Planner",
+    plannerTitle: "Calendar and blocks",
+    blockTypes: "Blocks",
+    deadlines: "Deadlines",
+    addDeadline: "Add deadline",
+    targetTime: "Daily studying target time",
+    studyAnalyticsLabel: "Study Analytics Dashboard",
+    analyticsTitle: "Patterns",
+    dailyHours: "Daily hours",
+    weeklyLine: "Weekly line",
+    subjectBreakdown: "Subject breakdown",
+    heatmap: "Heatmap",
+    studyLog: "Study log",
+    achievements: "Achievements",
+    executiveFunctionLabel: "Executive Function Assistant",
+    taskBreakdown: "Break a task down",
+    breakIntoSteps: "Break into steps",
+    addSteps: "Add steps to to-do list",
+    adaptiveGoalsLabel: "Adaptive Goal Setting",
+    goalsTitle: "Minimum, target, stretch",
+    suggestGoals: "Suggest",
+    coachLabel: "Study prowess chatbot",
+    coachTitle: "Coach",
+    distractionLabel: "Distraction Tracker",
+    distractions: "Distractions",
+    recordDistraction: "Record distraction",
+    routineBuilderLabel: "Routine Builder",
+    routineBuilderLabel2: "Routine Builder",
+    morningRoutine: "Morning routine",
+    eveningRoutine: "Evening routine",
+    reflectionLabel: "Reflection Journal",
+    endOfDay: "End of day",
+    wentWell: "What went well?",
+    difficult: "What was difficult?",
+    tomorrow: "What will I do tomorrow?",
+    saveReflection: "Save reflection",
+    weeklyReviewLabel: "AI Weekly Review",
+    thisWeek: "This week",
+    refresh: "Refresh",
+    accountabilityLabel: "Accountability Partner Mode",
+    progressSharing: "Progress sharing",
+    savePartner: "Save partner",
+    shareReport: "Share weekly report",
+    exportPdf: "Export PDF report",
+    sensorySettings: "Sensory settings",
+    reduceAnimations: "Reduce animations",
+    darkMode: "Dark mode",
+    lowStim: "Low stimulation mode",
+    highContrast: "High contrast mode",
+    sound: "Sound on/off",
+    gentleNotifications: "Enable gentle notifications",
+    emergencyFocus: "Emergency Focus",
+  },
+  "fr-FR": {
+    tagline: "Concentration douce, progrès réel",
+    navDashboard: "Aujourd'hui",
+    navPlanner: "Planning",
+    navAnalytics: "Analyse",
+    navAssistant: "Assistant",
+    navRoutines: "Routines",
+    navReports: "Rapports",
+    focusTitle: "Prêt quand tu l'es",
+    todayTitle: "Aujourd'hui",
+    checkinTitle: "Bilan",
+    plannerTitle: "Calendrier et blocs",
+    analyticsTitle: "Tendances",
+    coachTitle: "Coach",
+    sensorySettings: "Réglages sensoriels",
+  },
+  "nl-NL": {
+    tagline: "Zachte focus, echte vooruitgang",
+    navDashboard: "Vandaag",
+    navPlanner: "Planner",
+    navAnalytics: "Analyse",
+    navAssistant: "Assistent",
+    navRoutines: "Routines",
+    navReports: "Rapporten",
+    focusTitle: "Klaar wanneer jij bent",
+    todayTitle: "Vandaag",
+    checkinTitle: "Check-in",
+    plannerTitle: "Kalender en blokken",
+    analyticsTitle: "Patronen",
+    coachTitle: "Coach",
+    sensorySettings: "Sensorische instellingen",
+  },
+  "et-EE": {
+    tagline: "Rahulik fookus, päris edasiminek",
+    navDashboard: "Täna",
+    navPlanner: "Plaanija",
+    navAnalytics: "Analüütika",
+    navAssistant: "Assistent",
+    navRoutines: "Rutiinid",
+    navReports: "Aruanded",
+    focusTitle: "Valmis, kui sina oled",
+    todayTitle: "Täna",
+    checkinTitle: "Kontroll",
+    plannerTitle: "Kalender ja plokid",
+    analyticsTitle: "Mustrid",
+    coachTitle: "Treener",
+    sensorySettings: "Sensoorsed seaded",
+  },
+  "de-DE": {
+    tagline: "Sanfter Fokus, echter Fortschritt",
+    navDashboard: "Heute",
+    navPlanner: "Planer",
+    navAnalytics: "Analyse",
+    navAssistant: "Assistent",
+    navRoutines: "Routinen",
+    navReports: "Berichte",
+    focusTitle: "Bereit, wenn du es bist",
+    todayTitle: "Heute",
+    checkinTitle: "Check-in",
+    plannerTitle: "Kalender und Blöcke",
+    analyticsTitle: "Muster",
+    coachTitle: "Coach",
+    sensorySettings: "Sensorische Einstellungen",
+  },
+  "fi-FI": {
+    tagline: "Lempeä keskittyminen, todellinen edistys",
+    navDashboard: "Tänään",
+    navPlanner: "Suunnitelma",
+    navAnalytics: "Analytiikka",
+    navAssistant: "Avustaja",
+    navRoutines: "Rutiinit",
+    navReports: "Raportit",
+    focusTitle: "Valmis kun sinä olet",
+    todayTitle: "Tänään",
+    checkinTitle: "Tarkistus",
+    plannerTitle: "Kalenteri ja blokit",
+    analyticsTitle: "Kuviot",
+    coachTitle: "Valmentaja",
+    sensorySettings: "Aistiystävälliset asetukset",
+  },
+  "sv-SE": {
+    tagline: "Mjuk fokus, verkliga framsteg",
+    navDashboard: "Idag",
+    navPlanner: "Planerare",
+    navAnalytics: "Analys",
+    navAssistant: "Assistent",
+    navRoutines: "Rutiner",
+    navReports: "Rapporter",
+    focusTitle: "Redo när du är det",
+    todayTitle: "Idag",
+    checkinTitle: "Avstämning",
+    plannerTitle: "Kalender och block",
+    analyticsTitle: "Mönster",
+    coachTitle: "Coach",
+    sensorySettings: "Sensoriska inställningar",
+  },
+};
+
+const palette = ["#02b2e4", "#ced200", "#7158e2", "#ff6b6b", "#14a76c", "#f2a900"];
+
+const initialState = () => {
+  const today = new Date();
+  const daysAgo = (n) => formatDate(new Date(today.getTime() - n * MS_DAY));
+  const tomorrow = new Date(today.getTime() + MS_DAY);
+  const nextWeek = new Date(today.getTime() + 7 * MS_DAY);
+
+  return {
+    settings: {
+      language: "en-GB",
+      reduceMotion: false,
+      darkMode: false,
+      lowStim: false,
+      highContrast: false,
+      sound: false,
+      notifications: false,
+    },
+    timer: {
+      mode: "25",
+      focusMinutes: 25,
+      breakMinutes: 5,
+      phase: "focus",
+      secondsLeft: 1500,
+      totalSeconds: 1500,
+      running: false,
+      task: "Study session",
+    },
+    xp: 140,
+    selectedMood: null,
+    checkins: {
+      [daysAgo(2)]: { mood: "good", energy: 7, stress: 4 },
+      [daysAgo(1)]: { mood: "okay", energy: 5, stress: 6 },
+    },
+    tasks: [
+      { id: uid(), title: "Read one chapter", priority: "important", subject: "Psychology", done: false, created: todayKey() },
+      { id: uid(), title: "Prepare tomorrow's bag", priority: "optional", subject: "Routine", done: false, created: todayKey() },
+      { id: uid(), title: "Email tutor about deadline", priority: "urgent", subject: "Admin", done: false, created: todayKey() },
+    ],
+    studyLogs: [
+      { id: uid(), date: daysAgo(6), minutes: 25, subject: "Maths", targetStart: "10:00", targetEnd: "10:30" },
+      { id: uid(), date: daysAgo(5), minutes: 55, subject: "Essay", targetStart: "15:00", targetEnd: "16:00" },
+      { id: uid(), date: daysAgo(4), minutes: 30, subject: "Biology", targetStart: "09:30", targetEnd: "10:00" },
+      { id: uid(), date: daysAgo(2), minutes: 70, subject: "Maths", targetStart: "11:00", targetEnd: "12:10" },
+      { id: uid(), date: daysAgo(1), minutes: 40, subject: "Essay", targetStart: "17:00", targetEnd: "17:45" },
+    ],
+    plannerBlocks: [
+      { id: uid(), date: todayKey(), hour: 9, type: "Study", label: "Study" },
+      { id: uid(), date: todayKey(), hour: 11, type: "Break", label: "Break" },
+      { id: uid(), date: todayKey(), hour: 14, type: "Work", label: "Work" },
+    ],
+    deadlines: [
+      { id: uid(), title: "Essay draft", date: formatDate(tomorrow), type: "Assignment" },
+      { id: uid(), title: "Exam review", date: formatDate(nextWeek), type: "Exam" },
+    ],
+    distractions: [
+      { id: uid(), date: daysAgo(1), type: "YouTube", minutes: 18, note: "Opened during break and stayed" },
+    ],
+    routines: {
+      morning: [
+        { id: uid(), title: "Wake up", done: false },
+        { id: uid(), title: "Breakfast", done: false },
+        { id: uid(), title: "Medication", done: false },
+        { id: uid(), title: "Study", done: false },
+      ],
+      evening: [
+        { id: uid(), title: "Review tasks", done: false },
+        { id: uid(), title: "Prepare tomorrow", done: false },
+      ],
+    },
+    journal: {},
+    reminders: [
+      { id: uid(), time: "09:00", text: "You planned 30 minutes today. Want to begin?", firedOn: "" },
+    ],
+    partner: { name: "", email: "" },
+    chat: [
+      { role: "bot", text: "Tell me what feels hard today, and I will suggest one smaller next move." },
+    ],
+    calendarMonth: today.getMonth(),
+    calendarYear: today.getFullYear(),
+    lastBreakdownSteps: [],
+  };
+};
+
+let state = loadState();
+let timerInterval = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return initialState();
+    return mergeDeep(initialState(), JSON.parse(raw));
+  } catch {
+    return initialState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function mergeDeep(base, incoming) {
+  if (!incoming || typeof incoming !== "object") return base;
+  const merged = Array.isArray(base) ? incoming : { ...base };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (value && typeof value === "object" && !Array.isArray(value) && base[key]) {
+      merged[key] = mergeDeep(base[key], value);
+    } else {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+function formatDate(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function parseDate(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function formatDayLabel(key) {
+  return parseDate(key).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+}
+
+function clamp(num, min, max) {
+  return Math.min(max, Math.max(min, num));
+}
+
+function minutesToHours(minutes) {
+  return `${(minutes / 60).toFixed(minutes >= 60 ? 1 : 0)}h`;
+}
+
+function setView(viewId) {
+  $$(".view").forEach((view) => view.classList.toggle("active", view.id === viewId));
+  $$(".nav-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.view === viewId));
+}
+
+function applyTranslations() {
+  const lang = state.settings.language || "en-GB";
+  const pack = { ...translations["en-GB"], ...(translations[lang] || {}) };
+  document.documentElement.lang = lang;
+  $("#languageSelect").value = lang;
+  $$("[data-i18n]").forEach((node) => {
+    const value = pack[node.dataset.i18n];
+    if (value) node.textContent = value;
+  });
+}
+
+function applySettings() {
+  document.body.classList.toggle("reduce-motion", state.settings.reduceMotion);
+  document.body.classList.toggle("dark", state.settings.darkMode);
+  document.body.classList.toggle("low-stim", state.settings.lowStim);
+  document.body.classList.toggle("high-contrast", state.settings.highContrast);
+  $("#reduceMotionToggle").checked = state.settings.reduceMotion;
+  $("#darkModeToggle").checked = state.settings.darkMode;
+  $("#lowStimToggle").checked = state.settings.lowStim;
+  $("#contrastToggle").checked = state.settings.highContrast;
+  $("#soundToggle").checked = state.settings.sound;
+}
+
+function bindEvents() {
+  $$(".nav-tab").forEach((tab) => tab.addEventListener("click", () => setView(tab.dataset.view)));
+  $("#languageSelect").addEventListener("change", (event) => {
+    state.settings.language = event.target.value;
+    saveState();
+    applyTranslations();
+  });
+
+  $("#settingsToggle").addEventListener("click", () => ($("#settingsDrawer").hidden = false));
+  $("#settingsClose").addEventListener("click", () => ($("#settingsDrawer").hidden = true));
+  bindSetting("reduceMotionToggle", "reduceMotion");
+  bindSetting("darkModeToggle", "darkMode");
+  bindSetting("lowStimToggle", "lowStim");
+  bindSetting("contrastToggle", "highContrast");
+  bindSetting("soundToggle", "sound");
+  $("#requestNotifications").addEventListener("click", requestNotifications);
+
+  $$(".segmented [data-mode]").forEach((button) => {
+    button.addEventListener("click", () => setTimerMode(button.dataset.mode));
+  });
+  $("#customFocus").addEventListener("change", applyCustomTimer);
+  $("#customBreak").addEventListener("change", applyCustomTimer);
+  $("#timerStart").addEventListener("click", startTimer);
+  $("#timerPause").addEventListener("click", pauseTimer);
+  $("#timerReset").addEventListener("click", resetTimer);
+  $("#continueSession").addEventListener("click", continueSession);
+  $("#currentTask").addEventListener("input", (event) => {
+    state.timer.task = event.target.value || "Focus session";
+    saveState();
+    renderEmergency();
+  });
+
+  $("#emergencyStart").addEventListener("click", openEmergencyFocus);
+  $("#emergencyResume").addEventListener("click", startTimer);
+  $("#emergencyExit").addEventListener("click", () => ($("#emergencyOverlay").hidden = true));
+
+  $("#taskForm").addEventListener("submit", addTask);
+  $("#studyLogForm").addEventListener("submit", addStudyLog);
+
+  $$("#moodButtons button").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.selectedMood = button.dataset.mood;
+      renderMood();
+      saveState();
+    });
+  });
+  $("#energySlider").addEventListener("input", (event) => ($("#energyValue").textContent = event.target.value));
+  $("#stressSlider").addEventListener("input", (event) => ($("#stressValue").textContent = event.target.value));
+  $("#saveCheckin").addEventListener("click", saveCheckin);
+
+  $("#reminderForm").addEventListener("submit", addReminder);
+  $("#deadlineForm").addEventListener("submit", addDeadline);
+  $("#prevMonth").addEventListener("click", () => moveMonth(-1));
+  $("#nextMonth").addEventListener("click", () => moveMonth(1));
+
+  $("#breakdownForm").addEventListener("submit", breakTaskDown);
+  $("#addStepsToTasks").addEventListener("click", addStepsToTasks);
+  $("#goalForm").addEventListener("submit", suggestGoals);
+  $("#chatForm").addEventListener("submit", sendChat);
+  $("#distractionForm").addEventListener("submit", addDistraction);
+
+  $$("[data-routine-form]").forEach((form) => form.addEventListener("submit", addRoutineItem));
+  $("#journalForm").addEventListener("submit", saveJournal);
+  $("#refreshReview").addEventListener("click", renderWeeklyReview);
+  $("#partnerForm").addEventListener("submit", savePartner);
+  $("#shareReport").addEventListener("click", shareReport);
+  $("#exportPdf").addEventListener("click", exportPdfReport);
+
+  bindPlannerDrag();
+}
+
+function bindSetting(id, key) {
+  $(`#${id}`).addEventListener("change", (event) => {
+    state.settings[key] = event.target.checked;
+    saveState();
+    applySettings();
+  });
+}
+
+function requestNotifications() {
+  if (!("Notification" in window)) {
+    showToast("This browser does not support notifications, so I will keep prompts inside the app.");
+    return;
+  }
+  Notification.requestPermission().then((permission) => {
+    state.settings.notifications = permission === "granted";
+    saveState();
+    showToast(state.settings.notifications ? "Gentle notifications are enabled." : "Notifications stayed off.");
+  });
+}
+
+function setTimerMode(mode) {
+  state.timer.mode = mode;
+  if (mode === "25") {
+    state.timer.focusMinutes = 25;
+    state.timer.breakMinutes = 5;
+  } else if (mode === "50") {
+    state.timer.focusMinutes = 50;
+    state.timer.breakMinutes = 10;
+  } else {
+    applyCustomTimer(false);
+  }
+  state.timer.phase = "focus";
+  state.timer.secondsLeft = state.timer.focusMinutes * 60;
+  state.timer.totalSeconds = state.timer.secondsLeft;
+  state.timer.running = false;
+  saveState();
+  renderTimer();
+}
+
+function applyCustomTimer(reset = true) {
+  state.timer.focusMinutes = clamp(Number($("#customFocus").value) || 30, 5, 180);
+  state.timer.breakMinutes = clamp(Number($("#customBreak").value) || 5, 1, 60);
+  if (reset) {
+    state.timer.mode = "custom";
+    state.timer.phase = "focus";
+    state.timer.secondsLeft = state.timer.focusMinutes * 60;
+    state.timer.totalSeconds = state.timer.secondsLeft;
+    state.timer.running = false;
+  }
+  saveState();
+  renderTimer();
+}
+
+function startTimer() {
+  state.timer.running = true;
+  $("#timerNotice").textContent = "One tiny step is enough to start.";
+  $("#emergencyOverlay").hidden = $("#emergencyOverlay").hidden;
+  saveState();
+  ensureTimerInterval();
+  renderTimer();
+}
+
+function pauseTimer() {
+  state.timer.running = false;
+  saveState();
+  renderTimer();
+}
+
+function resetTimer() {
+  state.timer.running = false;
+  state.timer.phase = "focus";
+  state.timer.secondsLeft = state.timer.focusMinutes * 60;
+  state.timer.totalSeconds = state.timer.secondsLeft;
+  saveState();
+  renderTimer();
+}
+
+function continueSession() {
+  state.timer.phase = "focus";
+  state.timer.secondsLeft = state.timer.focusMinutes * 60;
+  state.timer.totalSeconds = state.timer.secondsLeft;
+  state.timer.running = true;
+  addXp(5);
+  saveState();
+  ensureTimerInterval();
+  renderAll();
+  showToast("Continuing gently. You only need to do the next minute.");
+}
+
+function ensureTimerInterval() {
+  if (timerInterval) return;
+  timerInterval = window.setInterval(() => {
+    if (!state.timer.running) return;
+    state.timer.secondsLeft -= 1;
+    if (state.timer.secondsLeft <= 0) completeTimerPhase();
+    renderTimer();
+  }, 1000);
+}
+
+function completeTimerPhase() {
+  const completedFocus = state.timer.phase === "focus";
+  if (completedFocus) {
+    addStudyMinutes(state.timer.focusMinutes, "Focus");
+    addXp(state.timer.focusMinutes);
+    state.timer.phase = "break";
+    state.timer.secondsLeft = state.timer.breakMinutes * 60;
+    state.timer.totalSeconds = state.timer.secondsLeft;
+    state.timer.running = false;
+    gentleNotify("Focus session complete. Take the break you planned.");
+  } else {
+    state.timer.phase = "focus";
+    state.timer.secondsLeft = state.timer.focusMinutes * 60;
+    state.timer.totalSeconds = state.timer.secondsLeft;
+    state.timer.running = false;
+    gentleNotify("Break complete. Would now be a good time to continue?");
+  }
+  saveState();
+  renderAll();
+}
+
+function renderTimer() {
+  const minutes = Math.floor(state.timer.secondsLeft / 60).toString().padStart(2, "0");
+  const seconds = (state.timer.secondsLeft % 60).toString().padStart(2, "0");
+  $("#timerDisplay").textContent = `${minutes}:${seconds}`;
+  $("#emergencyTime").textContent = `${minutes}:${seconds}`;
+  $("#timerPhase").textContent = state.timer.phase === "focus" ? "Focus" : "Break";
+  $("#timerStart").disabled = state.timer.running;
+  $("#timerPause").disabled = !state.timer.running;
+  $("#currentTask").value = state.timer.task;
+  const progress = state.timer.totalSeconds > 0 ? 360 - (state.timer.secondsLeft / state.timer.totalSeconds) * 360 : 0;
+  $("#timerRing").style.setProperty("--progress", `${progress}deg`);
+  $$(".segmented [data-mode]").forEach((button) => button.classList.toggle("active", button.dataset.mode === state.timer.mode));
+  $("#customTimer").classList.toggle("active", state.timer.mode === "custom");
+  renderEmergency();
+}
+
+function renderEmergency() {
+  $("#emergencyTask").textContent = state.timer.task || "Study session";
+}
+
+function openEmergencyFocus() {
+  $("#emergencyOverlay").hidden = false;
+  if (!state.timer.running) startTimer();
+  renderEmergency();
+}
+
+function addTask(event) {
+  event.preventDefault();
+  const title = $("#taskInput").value.trim();
+  if (!title) return;
+  state.tasks.unshift({
+    id: uid(),
+    title,
+    priority: $("#taskPriority").value,
+    subject: $("#taskSubject").value.trim() || "General",
+    done: false,
+    created: todayKey(),
+  });
+  $("#taskInput").value = "";
+  $("#taskSubject").value = "";
+  addXp(2);
+  saveState();
+  renderAll();
+}
+
+function renderTasks() {
+  const root = $("#taskList");
+  const todayTasks = state.tasks.filter((task) => !task.archived).slice(0, 8);
+  root.innerHTML = todayTasks.length
+    ? ""
+    : `<div class="task-item"><span></span><span>No tasks yet.</span><span></span></div>`;
+  todayTasks.forEach((task) => {
+    const item = document.createElement("div");
+    item.className = `task-item ${task.done ? "done" : ""}`;
+    item.innerHTML = `
+      <input type="checkbox" ${task.done ? "checked" : ""} aria-label="Complete ${escapeHtml(task.title)}">
+      <div>
+        <strong class="task-title">${escapeHtml(task.title)}</strong>
+        <div class="task-meta"><span>${priorityLabel(task.priority)}</span><span>${escapeHtml(task.subject)}</span></div>
+      </div>
+      <button class="icon-button" aria-label="Remove task">×</button>
+    `;
+    $("input", item).addEventListener("change", () => {
+      task.done = !task.done;
+      if (task.done) addXp(8);
+      saveState();
+      renderAll();
+    });
+    $("button", item).addEventListener("click", () => {
+      state.tasks = state.tasks.filter((candidate) => candidate.id !== task.id);
+      saveState();
+      renderAll();
+    });
+    root.appendChild(item);
+  });
+}
+
+function priorityLabel(priority) {
+  if (priority === "urgent") return "🔴 Urgent";
+  if (priority === "important") return "🟡 Important";
+  return "🟢 Optional";
+}
+
+function addStudyLog(event) {
+  event.preventDefault();
+  const minutes = Number($("#studyMinutes").value);
+  if (!minutes) return;
+  state.studyLogs.unshift({
+    id: uid(),
+    date: todayKey(),
+    minutes,
+    subject: $("#studySubject").value.trim() || "Study",
+    targetStart: $("#targetStart").value || "",
+    targetEnd: $("#targetEnd").value || "",
+  });
+  $("#studyMinutes").value = "";
+  $("#studySubject").value = "";
+  addXp(Math.round(minutes / 2));
+  saveState();
+  renderAll();
+}
+
+function addStudyMinutes(minutes, subject) {
+  state.studyLogs.unshift({
+    id: uid(),
+    date: todayKey(),
+    minutes,
+    subject,
+    targetStart: "",
+    targetEnd: "",
+  });
+}
+
+function addXp(amount) {
+  state.xp = Math.max(0, (state.xp || 0) + amount);
+}
+
+function renderProgress() {
+  const xp = state.xp || 0;
+  $("#xpValue").textContent = xp;
+  $("#levelValue").textContent = `Lv ${Math.floor(xp / 100) + 1}`;
+  $("#streakValue").textContent = getStreak();
+}
+
+function saveCheckin() {
+  state.checkins[todayKey()] = {
+    mood: state.selectedMood || "okay",
+    energy: Number($("#energySlider").value),
+    stress: Number($("#stressSlider").value),
+  };
+  addXp(5);
+  saveState();
+  renderAll();
+  showToast("Check-in saved. Thank you for noticing where you are today.");
+}
+
+function renderMood() {
+  const today = state.checkins[todayKey()];
+  const mood = state.selectedMood || today?.mood;
+  if (today) {
+    $("#energySlider").value = today.energy;
+    $("#stressSlider").value = today.stress;
+    $("#energyValue").textContent = today.energy;
+    $("#stressValue").textContent = today.stress;
+  }
+  $$("#moodButtons button").forEach((button) => button.classList.toggle("active", button.dataset.mood === mood));
+}
+
+function addReminder(event) {
+  event.preventDefault();
+  const time = $("#reminderTime").value;
+  const text = $("#reminderText").value.trim();
+  if (!time || !text) return;
+  state.reminders.push({ id: uid(), time, text, firedOn: "" });
+  $("#reminderText").value = "";
+  saveState();
+  renderReminders();
+}
+
+function renderReminders() {
+  const root = $("#reminderList");
+  root.innerHTML = "";
+  state.reminders.forEach((reminder) => {
+    const item = document.createElement("div");
+    item.className = "reminder-item";
+    item.innerHTML = `
+      <b>${reminder.time}</b>
+      <span>${escapeHtml(reminder.text)}</span>
+      <button class="icon-button" aria-label="Remove reminder">×</button>
+    `;
+    $("button", item).addEventListener("click", () => {
+      state.reminders = state.reminders.filter((candidate) => candidate.id !== reminder.id);
+      saveState();
+      renderReminders();
+    });
+    root.appendChild(item);
+  });
+}
+
+function checkReminders() {
+  const now = new Date();
+  const time = now.toTimeString().slice(0, 5);
+  const today = todayKey();
+  state.reminders.forEach((reminder) => {
+    if (reminder.time === time && reminder.firedOn !== today) {
+      reminder.firedOn = today;
+      gentleNotify(reminder.text);
+      saveState();
+    }
+  });
+}
+
+function bindPlannerDrag() {
+  $$(".palette-items button").forEach((button) => {
+    button.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", JSON.stringify({ type: button.dataset.blockType }));
+    });
+  });
+}
+
+function renderPlanner() {
+  const root = $("#timeline");
+  root.innerHTML = "";
+  for (let hour = 6; hour <= 22; hour += 1) {
+    const slot = document.createElement("div");
+    slot.className = "hour-slot";
+    slot.dataset.hour = hour;
+    slot.innerHTML = `<div class="hour-label">${hour.toString().padStart(2, "0")}:00</div><div class="slot-content"></div>`;
+    slot.addEventListener("dragover", (event) => event.preventDefault());
+    slot.addEventListener("drop", dropBlock);
+    const content = $(".slot-content", slot);
+    state.plannerBlocks
+      .filter((block) => block.date === todayKey() && block.hour === hour)
+      .forEach((block) => content.appendChild(createTimeBlock(block)));
+    root.appendChild(slot);
+  }
+  updateTargetSummary();
+}
+
+function createTimeBlock(block) {
+  const node = document.createElement("button");
+  node.className = `time-block block-${block.type}`;
+  node.draggable = true;
+  node.textContent = block.label;
+  node.title = "Click to remove";
+  node.addEventListener("dragstart", (event) => {
+    event.dataTransfer.setData("text/plain", JSON.stringify({ id: block.id, type: block.type }));
+  });
+  node.addEventListener("click", () => {
+    state.plannerBlocks = state.plannerBlocks.filter((candidate) => candidate.id !== block.id);
+    saveState();
+    renderPlanner();
+    renderCalendar();
+  });
+  return node;
+}
+
+function dropBlock(event) {
+  event.preventDefault();
+  const payload = JSON.parse(event.dataTransfer.getData("text/plain") || "{}");
+  const hour = Number(event.currentTarget.dataset.hour);
+  if (payload.id) {
+    const block = state.plannerBlocks.find((candidate) => candidate.id === payload.id);
+    if (block) block.hour = hour;
+  } else if (payload.type) {
+    state.plannerBlocks.push({ id: uid(), date: todayKey(), hour, type: payload.type, label: payload.type });
+  }
+  saveState();
+  renderPlanner();
+  renderCalendar();
+}
+
+function updateTargetSummary() {
+  const studyHours = state.plannerBlocks
+    .filter((block) => block.date === todayKey() && block.type === "Study")
+    .map((block) => block.hour)
+    .sort((a, b) => a - b);
+  $("#targetTimeSummary").textContent = studyHours.length
+    ? `${studyHours[0].toString().padStart(2, "0")}:00-${(studyHours[studyHours.length - 1] + 1).toString().padStart(2, "0")}:00`
+    : "No study block yet";
+}
+
+function addDeadline(event) {
+  event.preventDefault();
+  const title = $("#deadlineTitle").value.trim();
+  const date = $("#deadlineDate").value;
+  if (!title || !date) return;
+  state.deadlines.push({ id: uid(), title, date, type: $("#deadlineType").value });
+  $("#deadlineTitle").value = "";
+  saveState();
+  renderDeadlines();
+  renderCalendar();
+}
+
+function renderDeadlines() {
+  const root = $("#deadlineList");
+  root.innerHTML = "";
+  state.deadlines
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .forEach((deadline) => {
+      const days = Math.ceil((parseDate(deadline.date) - parseDate(todayKey())) / MS_DAY);
+      const item = document.createElement("div");
+      item.className = "deadline-item";
+      item.innerHTML = `
+        <span class="priority-dot ${days <= 2 ? "priority-urgent" : days <= 7 ? "priority-important" : "priority-optional"}"></span>
+        <div>
+          <strong>${escapeHtml(deadline.title)}</strong>
+          <div class="deadline-meta"><span>${deadline.type}</span><span>${daysLabel(days)}</span><span>${scheduleSuggestion(days)}</span></div>
+        </div>
+        <button class="icon-button" aria-label="Remove deadline">×</button>
+      `;
+      $("button", item).addEventListener("click", () => {
+        state.deadlines = state.deadlines.filter((candidate) => candidate.id !== deadline.id);
+        saveState();
+        renderDeadlines();
+        renderCalendar();
+      });
+      root.appendChild(item);
+    });
+}
+
+function daysLabel(days) {
+  if (days < 0) return `${Math.abs(days)} days overdue`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `${days} days remaining`;
+}
+
+function scheduleSuggestion(days) {
+  if (days <= 1) return "Do a 15 min triage";
+  if (days <= 3) return "Plan 2 short blocks";
+  if (days <= 7) return "Review every other day";
+  return "Spread into weekly blocks";
+}
+
+function moveMonth(delta) {
+  const date = new Date(state.calendarYear, state.calendarMonth + delta, 1);
+  state.calendarMonth = date.getMonth();
+  state.calendarYear = date.getFullYear();
+  saveState();
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const root = $("#calendarGrid");
+  root.innerHTML = "";
+  const date = new Date(state.calendarYear, state.calendarMonth, 1);
+  $("#calendarTitle").textContent = date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const firstDay = (date.getDay() + 6) % 7;
+  const daysInMonth = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
+  const prevDays = new Date(state.calendarYear, state.calendarMonth, 0).getDate();
+
+  ["M", "T", "W", "T", "F", "S", "S"].forEach((day) => {
+    const head = document.createElement("div");
+    head.className = "calendar-cell";
+    head.innerHTML = `<b>${day}</b>`;
+    root.appendChild(head);
+  });
+
+  for (let index = 0; index < 42; index += 1) {
+    const dayNumber = index - firstDay + 1;
+    const cellDate = new Date(state.calendarYear, state.calendarMonth, dayNumber);
+    const key = formatDate(cellDate);
+    const inMonth = dayNumber >= 1 && dayNumber <= daysInMonth;
+    const display = inMonth ? dayNumber : dayNumber < 1 ? prevDays + dayNumber : dayNumber - daysInMonth;
+    const cell = document.createElement("div");
+    cell.className = `calendar-cell ${inMonth ? "" : "muted"} ${key === todayKey() ? "today" : ""}`;
+    cell.innerHTML = `<b>${display}</b>`;
+    const minutes = totalMinutesForDate(key);
+    const deadline = state.deadlines.find((item) => item.date === key);
+    const blockCount = state.plannerBlocks.filter((block) => block.date === key).length;
+    if (minutes) cell.insertAdjacentHTML("beforeend", `<span class="calendar-chip">${Math.round(minutes / 60 * 10) / 10}h</span>`);
+    if (deadline) cell.insertAdjacentHTML("beforeend", `<span class="calendar-chip">${escapeHtml(deadline.title)}</span>`);
+    if (blockCount) cell.insertAdjacentHTML("beforeend", `<span class="calendar-chip">${blockCount} blocks</span>`);
+    root.appendChild(cell);
+  }
+}
+
+function breakTaskDown(event) {
+  event.preventDefault();
+  const task = $("#breakdownInput").value.trim();
+  if (!task) return;
+  state.lastBreakdownSteps = getBreakdown(task);
+  saveState();
+  renderBreakdown();
+}
+
+function getBreakdown(task) {
+  const lower = task.toLowerCase();
+  if (lower.includes("essay")) {
+    return ["Open document", "Create title", "Research sources", "Write introduction", "Write first section", "Save and choose the next section"];
+  }
+  if (lower.includes("exam") || lower.includes("test")) {
+    return ["List topics", "Mark the hardest topic", "Review notes for 10 minutes", "Do three practice questions", "Write one question for a teacher or friend"];
+  }
+  if (lower.includes("clean") || lower.includes("room")) {
+    return ["Choose one small area", "Set a 10 minute timer", "Put rubbish in one bag", "Move dishes or laundry", "Stop when the timer ends"];
+  }
+  return [`Name the smallest visible part of "${task}"`, "Open the tool or material", "Set a 10 minute timer", "Do one tiny chunk", "Write the next action before stopping"];
+}
+
+function renderBreakdown() {
+  const root = $("#stepList");
+  root.innerHTML = "";
+  state.lastBreakdownSteps.forEach((step) => {
+    const li = document.createElement("li");
+    li.textContent = step;
+    root.appendChild(li);
+  });
+}
+
+function addStepsToTasks() {
+  state.lastBreakdownSteps.forEach((step) => {
+    state.tasks.push({ id: uid(), title: step, priority: "important", subject: "Breakdown", done: false, created: todayKey() });
+  });
+  addXp(state.lastBreakdownSteps.length);
+  saveState();
+  renderAll();
+  showToast("Steps added to the to-do list.");
+}
+
+function suggestGoals(event) {
+  event.preventDefault();
+  const minutes = clamp(Number($("#goalMinutes").value) || 240, 10, 600);
+  const minimum = Math.max(10, Math.round(minutes * 0.125 / 5) * 5);
+  const target = Math.max(minimum + 10, Math.round(minutes * 0.5 / 5) * 5);
+  const stretch = minutes;
+  $("#goalLadder").innerHTML = `
+    <div class="goal-step"><strong>Minimum Goal</strong><span>${minimum} min: open the work and complete one small action.</span></div>
+    <div class="goal-step"><strong>Target Goal</strong><span>${target} min: finish the useful middle version.</span></div>
+    <div class="goal-step"><strong>Stretch Goal</strong><span>${stretch} min: continue only if energy is still available.</span></div>
+  `;
+}
+
+function sendChat(event) {
+  event.preventDefault();
+  const text = $("#chatInput").value.trim();
+  if (!text) return;
+  state.chat.push({ role: "user", text });
+  state.chat.push({ role: "bot", text: coachReply(text) });
+  $("#chatInput").value = "";
+  saveState();
+  renderChat();
+}
+
+function coachReply(text) {
+  const lower = text.toLowerCase();
+  const biggest = biggestDistraction();
+  const completion = completionRate();
+  if (lower.includes("weak") || lower.includes("improve")) {
+    return `Your current weak point looks like ${biggest ? `${biggest.type.toLowerCase()} distraction` : "starting friction"}. Try a 10 minute minimum goal, then stop or continue based on energy. Completion is ${completion}%, so make the next task smaller than feels necessary.`;
+  }
+  if (lower.includes("focus") || lower.includes("adhd")) {
+    return "Use Emergency Focus Mode, write only the current task, and begin with a timer that feels almost too easy. A 10-15 minute start counts.";
+  }
+  if (lower.includes("deadline") || lower.includes("exam")) {
+    const next = nextDeadline();
+    return next ? `${next.title} is ${daysLabel(Math.ceil((parseDate(next.date) - parseDate(todayKey())) / MS_DAY))}. Put one Study block before the next rest block and make the first action concrete.` : "Add the deadline first, then split it into review blocks across the calendar.";
+  }
+  if (lower.includes("burnout") || lower.includes("tired")) {
+    return "Treat tiredness as information. Pick the Minimum Goal, lower sensory load, and protect one real rest block before asking for more output.";
+  }
+  return "A good next move: choose one task, make it smaller, set a gentle timer, and record what happened afterwards. Progress becomes easier to repeat when it is visible.";
+}
+
+function renderChat() {
+  const root = $("#chatLog");
+  root.innerHTML = "";
+  state.chat.slice(-12).forEach((message) => {
+    const node = document.createElement("div");
+    node.className = `message ${message.role}`;
+    node.textContent = message.text;
+    root.appendChild(node);
+  });
+  root.scrollTop = root.scrollHeight;
+}
+
+function addDistraction(event) {
+  event.preventDefault();
+  const minutes = Number($("#distractionMinutes").value);
+  if (!minutes) return;
+  state.distractions.unshift({
+    id: uid(),
+    date: todayKey(),
+    type: $("#distractionType").value,
+    minutes,
+    note: $("#distractionNote").value.trim(),
+  });
+  $("#distractionMinutes").value = "";
+  $("#distractionNote").value = "";
+  saveState();
+  renderAll();
+}
+
+function renderDistractions() {
+  const root = $("#distractionList");
+  root.innerHTML = "";
+  state.distractions.slice(0, 6).forEach((item) => {
+    const node = document.createElement("div");
+    node.className = "distraction-item";
+    node.innerHTML = `<b>${item.minutes}m</b><span>${escapeHtml(item.type)} ${item.note ? `- ${escapeHtml(item.note)}` : ""}</span><small>${formatDayLabel(item.date)}</small>`;
+    root.appendChild(node);
+  });
+}
+
+function addRoutineItem(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const type = form.dataset.routineForm;
+  const input = $("input", form);
+  const title = input.value.trim();
+  if (!title) return;
+  state.routines[type].push({ id: uid(), title, done: false });
+  input.value = "";
+  saveState();
+  renderRoutines();
+}
+
+function renderRoutines() {
+  renderRoutineList("morning", $("#morningRoutineList"));
+  renderRoutineList("evening", $("#eveningRoutineList"));
+}
+
+function renderRoutineList(type, root) {
+  root.innerHTML = "";
+  state.routines[type].forEach((item) => {
+    const node = document.createElement("div");
+    node.className = "routine-item";
+    node.innerHTML = `
+      <input type="checkbox" ${item.done ? "checked" : ""} aria-label="Complete ${escapeHtml(item.title)}">
+      <span>${escapeHtml(item.title)}</span>
+      <button class="icon-button" aria-label="Remove routine item">×</button>
+    `;
+    $("input", node).addEventListener("change", () => {
+      item.done = !item.done;
+      if (item.done) addXp(3);
+      saveState();
+      renderAll();
+    });
+    $("button", node).addEventListener("click", () => {
+      state.routines[type] = state.routines[type].filter((candidate) => candidate.id !== item.id);
+      saveState();
+      renderRoutines();
+    });
+    root.appendChild(node);
+  });
+}
+
+function saveJournal(event) {
+  event.preventDefault();
+  state.journal[todayKey()] = {
+    well: $("#journalWell").value.trim(),
+    difficult: $("#journalDifficult").value.trim(),
+    tomorrow: $("#journalTomorrow").value.trim(),
+  };
+  addXp(6);
+  saveState();
+  showToast("Reflection saved.");
+}
+
+function renderJournal() {
+  const entry = state.journal[todayKey()] || {};
+  $("#journalWell").value = entry.well || "";
+  $("#journalDifficult").value = entry.difficult || "";
+  $("#journalTomorrow").value = entry.tomorrow || "";
+}
+
+function savePartner(event) {
+  event.preventDefault();
+  state.partner.name = $("#partnerName").value.trim();
+  state.partner.email = $("#partnerEmail").value.trim();
+  saveState();
+  showToast("Accountability partner saved.");
+}
+
+function renderPartner() {
+  $("#partnerName").value = state.partner.name || "";
+  $("#partnerEmail").value = state.partner.email || "";
+}
+
+function renderInsights() {
+  const biggest = biggestDistraction();
+  const skipped = state.tasks.filter((task) => !task.done && task.priority === "urgent").length;
+  const studyToday = totalMinutesForDate(todayKey());
+  let weak = "starting consistency";
+  let action = "set one 10 minute Study block and record it, even if you stop there.";
+  if (biggest && biggest.minutes >= 20) {
+    weak = `${biggest.type.toLowerCase()} drift`;
+    action = "place a Break block before the next Study block, then start Emergency Focus Mode.";
+  } else if (skipped >= 2) {
+    weak = "urgent task overload";
+    action = "turn the top urgent task into three smaller steps.";
+  } else if (studyToday === 0) {
+    weak = "the first start of the day";
+    action = "use the Minimum Goal: 10-15 minutes only.";
+  }
+  $("#insightBox").innerHTML = `<strong>${sentenceCase(weak)}</strong><br>${action}`;
+  $("#hoursWeek").textContent = minutesToHours(totalMinutesSince(7));
+  $("#completionRate").textContent = `${completionRate()}%`;
+  $("#focusScore").textContent = focusScore();
+  $("#burnoutBox").innerHTML = burnoutText();
+}
+
+function burnoutText() {
+  const lastThree = dailyTotals(3, 0).reduce((sum, day) => sum + day.minutes, 0);
+  const prevThree = dailyTotals(3, 3).reduce((sum, day) => sum + day.minutes, 0);
+  const today = state.checkins[todayKey()];
+  const skipped = state.tasks.filter((task) => !task.done).length;
+  let risk = 0;
+  if (prevThree > 0 && lastThree < prevThree * 0.55) risk += 1;
+  if (today?.mood === "difficult" || today?.stress >= 8) risk += 1;
+  if (skipped >= 5) risk += 1;
+  if (risk >= 2) return "<strong>Burnout risk: rising.</strong><br>Lower today's target, add rest, and keep only one urgent next action.";
+  if (risk === 1) return "<strong>Burnout signal: watch gently.</strong><br>Use a minimum goal and avoid catching up all at once.";
+  return "<strong>Burnout risk: low.</strong><br>Keep rest visible in the plan so progress stays sustainable.";
+}
+
+function renderAnalytics() {
+  renderDailyBars();
+  renderLineChart();
+  renderSubjectPie();
+  renderHeatmap();
+  renderStudyTable();
+  renderBadges();
+}
+
+function renderDailyBars() {
+  const days = dailyTotals(14, 0).reverse();
+  const max = Math.max(60, ...days.map((day) => day.minutes));
+  $("#dailyBarChart").innerHTML = days
+    .map((day) => `<div class="bar" style="height:${Math.max(8, (day.minutes / max) * 200)}px"><span>${Math.round(day.minutes / 60 * 10) / 10}</span></div>`)
+    .join("");
+}
+
+function renderLineChart() {
+  const svg = $("#weeklyLineChart");
+  const days = dailyTotals(7, 0).reverse();
+  const max = Math.max(60, ...days.map((day) => day.minutes));
+  const width = 420;
+  const height = 170;
+  const pad = 22;
+  const points = days.map((day, index) => {
+    const x = pad + index * ((width - pad * 2) / (days.length - 1 || 1));
+    const y = height - pad - (day.minutes / max) * (height - pad * 2);
+    return [x, y];
+  });
+  const path = points.map((point, index) => `${index ? "L" : "M"}${point[0]},${point[1]}`).join(" ");
+  const area = `${path} L${points.at(-1)[0]},${height - pad} L${points[0][0]},${height - pad} Z`;
+  svg.innerHTML = `
+    <line class="chart-axis" x1="${pad}" y1="${height - pad}" x2="${width - pad}" y2="${height - pad}"></line>
+    <path class="chart-area" d="${area}"></path>
+    <path class="chart-line" d="${path}"></path>
+    ${points.map((point) => `<circle cx="${point[0]}" cy="${point[1]}" r="5" fill="#ced200"></circle>`).join("")}
+  `;
+}
+
+function renderSubjectPie() {
+  const totals = {};
+  state.studyLogs.forEach((log) => {
+    totals[log.subject || "Study"] = (totals[log.subject || "Study"] || 0) + Number(log.minutes);
+  });
+  const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const total = entries.reduce((sum, entry) => sum + entry[1], 0) || 1;
+  let cursor = 0;
+  const gradient = entries
+    .map(([subject, minutes], index) => {
+      const start = cursor;
+      const end = cursor + (minutes / total) * 100;
+      cursor = end;
+      return `${palette[index % palette.length]} ${start}% ${end}%`;
+    })
+    .join(", ");
+  $("#subjectPie").style.background = `conic-gradient(${gradient || "#dfe7ec 0 100%"})`;
+  $("#subjectLegend").innerHTML = entries
+    .map(([subject, minutes], index) => `
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:${palette[index % palette.length]}"></span>
+        <span>${escapeHtml(subject)}</span>
+        <b>${minutes}m</b>
+      </div>
+    `)
+    .join("");
+}
+
+function renderHeatmap() {
+  const days = dailyTotals(35, 0).reverse();
+  const root = $("#heatmap");
+  root.innerHTML = "";
+  days.forEach((day) => {
+    const level = day.minutes >= 120 ? 4 : day.minutes >= 60 ? 3 : day.minutes >= 25 ? 2 : day.minutes > 0 ? 1 : 0;
+    const cell = document.createElement("div");
+    cell.className = `heat-cell heat-${level}`;
+    cell.title = `${day.date}: ${day.minutes} minutes`;
+    cell.textContent = parseDate(day.date).getDate();
+    root.appendChild(cell);
+  });
+}
+
+function renderStudyTable() {
+  const root = $("#studyTable");
+  root.innerHTML = `
+    <div class="study-row"><strong>Date</strong><strong>Time</strong><strong>Target</strong><strong>Subject</strong></div>
+  `;
+  state.studyLogs.slice(0, 18).forEach((log) => {
+    root.insertAdjacentHTML(
+      "beforeend",
+      `<div class="study-row"><span>${formatDayLabel(log.date)}</span><span>${log.minutes} min</span><span>${log.targetStart || "--"}-${log.targetEnd || "--"}</span><span>${escapeHtml(log.subject)}</span></div>`,
+    );
+  });
+}
+
+function renderBadges() {
+  const totalHours = state.studyLogs.reduce((sum, log) => sum + Number(log.minutes), 0) / 60;
+  const badges = [
+    ["First Study Session", state.studyLogs.length >= 1],
+    ["7-Day Streak", getStreak() >= 7],
+    ["100 Hours Studied", totalHours >= 100],
+    ["Journal Keeper", Object.keys(state.journal).length >= 3],
+    ["Focus Saver", state.distractions.length >= 1 && totalHours >= 2],
+  ];
+  $("#badgeList").innerHTML = badges
+    .map(([label, unlocked]) => `<span class="badge ${unlocked ? "unlocked" : ""}">${unlocked ? "✓" : "○"} ${label}</span>`)
+    .join("");
+}
+
+function renderWeeklyReview() {
+  const bestDay = dailyTotals(7, 0).sort((a, b) => b.minutes - a.minutes)[0];
+  const biggest = biggestDistraction();
+  const moodTrend = moodTrendText();
+  const total = totalMinutesSince(7);
+  const review = [
+    `Total study time: ${minutesToHours(total)} (${total} minutes)`,
+    `Best focus day: ${bestDay?.minutes ? `${formatDayLabel(bestDay.date)} with ${bestDay.minutes} minutes` : "not enough data yet"}`,
+    `Biggest distraction: ${biggest ? `${biggest.type}, ${biggest.minutes} minutes` : "none recorded"}`,
+    `Mood trend: ${moodTrend}`,
+    `Recommended improvement: ${weeklyRecommendation(total, biggest)}`,
+  ].join("\n");
+  $("#weeklyReview").textContent = review;
+}
+
+function weeklyRecommendation(total, biggest) {
+  if (total < 120) return "use Minimum Goals for four days before increasing target time.";
+  if (biggest && biggest.minutes > 30) return `protect breaks from ${biggest.type.toLowerCase()} with a clear end point.`;
+  if (completionRate() < 55) return "split urgent tasks into smaller steps before starting the timer.";
+  return "keep the same rhythm and add one planned rest block.";
+}
+
+function shareReport() {
+  const email = state.partner.email;
+  const subject = encodeURIComponent("TIJDMANAGER weekly progress report");
+  const body = encodeURIComponent($("#weeklyReview").textContent || buildReportText());
+  if (email) {
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+  } else {
+    navigator.clipboard?.writeText($("#weeklyReview").textContent || buildReportText());
+    showToast("Report copied. Add an accountability partner email to share directly.");
+  }
+}
+
+function exportPdfReport() {
+  const report = buildReportText().replace(/\n/g, "<br>");
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    showToast("Pop-up blocked. Use your browser print option and choose Save as PDF.");
+    return;
+  }
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>TIJDMANAGER Progress Report</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 32px; color: #22252d; }
+          h1 { color: #008bb7; }
+          .box { border-left: 5px solid #02b2e4; padding: 14px; background: #f5fafb; }
+        </style>
+      </head>
+      <body>
+        <h1>TIJDMANAGER Progress Report</h1>
+        <div class="box">${report}</div>
+        <script>window.print();<\/script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+
+function buildReportText() {
+  renderWeeklyReview();
+  return [
+    "This Week",
+    $("#weeklyReview").textContent,
+    "",
+    `Completion rate: ${completionRate()}%`,
+    `Focus score: ${focusScore()}`,
+    `Streak: ${getStreak()} days`,
+  ].join("\n");
+}
+
+function gentleNotify(text) {
+  showToast(text);
+  if (state.settings.sound) playSoftTone();
+  if (state.settings.notifications && "Notification" in window && Notification.permission === "granted") {
+    new Notification("TIJDMANAGER", { body: text });
+  }
+}
+
+function showToast(text) {
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.textContent = text;
+  $("#toastRegion").appendChild(toast);
+  window.setTimeout(() => toast.remove(), 5200);
+}
+
+function playSoftTone() {
+  try {
+    const ctx = new AudioContext();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.frequency.value = 528;
+    gain.gain.value = 0.035;
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.14);
+  } catch {
+    // Sound is optional.
+  }
+}
+
+function dailyTotals(count, offset) {
+  const today = parseDate(todayKey());
+  return Array.from({ length: count }, (_, index) => {
+    const date = formatDate(new Date(today.getTime() - (index + offset) * MS_DAY));
+    return { date, minutes: totalMinutesForDate(date) };
+  });
+}
+
+function totalMinutesForDate(date) {
+  return state.studyLogs.filter((log) => log.date === date).reduce((sum, log) => sum + Number(log.minutes), 0);
+}
+
+function totalMinutesSince(days) {
+  return dailyTotals(days, 0).reduce((sum, day) => sum + day.minutes, 0);
+}
+
+function completionRate() {
+  if (!state.tasks.length) return 0;
+  return Math.round((state.tasks.filter((task) => task.done).length / state.tasks.length) * 100);
+}
+
+function focusScore() {
+  const study = totalMinutesSince(7);
+  const distractions = state.distractions
+    .filter((item) => parseDate(item.date) >= new Date(Date.now() - 7 * MS_DAY))
+    .reduce((sum, item) => sum + Number(item.minutes), 0);
+  return clamp(Math.round((study / Math.max(60, study + distractions)) * 100), 0, 100);
+}
+
+function getStreak() {
+  let streak = 0;
+  const today = parseDate(todayKey());
+  for (let index = 0; index < 365; index += 1) {
+    const date = formatDate(new Date(today.getTime() - index * MS_DAY));
+    if (totalMinutesForDate(date) > 0) streak += 1;
+    else break;
+  }
+  return streak;
+}
+
+function biggestDistraction() {
+  const totals = {};
+  state.distractions.forEach((item) => {
+    totals[item.type] = (totals[item.type] || 0) + Number(item.minutes);
+  });
+  return Object.entries(totals)
+    .map(([type, minutes]) => ({ type, minutes }))
+    .sort((a, b) => b.minutes - a.minutes)[0];
+}
+
+function nextDeadline() {
+  return state.deadlines
+    .filter((deadline) => deadline.date >= todayKey())
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+}
+
+function moodTrendText() {
+  const scores = { difficult: 1, okay: 2, good: 3, great: 4 };
+  const entries = Object.entries(state.checkins)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([, value]) => scores[value.mood] || 2);
+  if (entries.length < 2) return "not enough check-ins yet";
+  const diff = entries.at(-1) - entries[0];
+  if (diff > 0) return "improving";
+  if (diff < 0) return "getting heavier";
+  return "steady";
+}
+
+function sentenceCase(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
+}
+
+function renderAll() {
+  applySettings();
+  applyTranslations();
+  renderTimer();
+  renderProgress();
+  renderTasks();
+  renderMood();
+  renderReminders();
+  renderPlanner();
+  renderDeadlines();
+  renderCalendar();
+  renderBreakdown();
+  renderChat();
+  renderDistractions();
+  renderRoutines();
+  renderJournal();
+  renderPartner();
+  renderInsights();
+  renderAnalytics();
+  renderWeeklyReview();
+}
+
+bindEvents();
+renderAll();
+suggestGoals(new Event("submit"));
+ensureTimerInterval();
+window.setInterval(checkReminders, 30000);
